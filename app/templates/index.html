@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Incident Resolution Copilot</title>
+  <style>
+    :root {
+      --bg:       #0f172a;
+      --surface:  #1e293b;
+      --border:   #334155;
+      --text:     #f1f5f9;
+      --muted:    #94a3b8;
+      --accent:   #6366f1;
+      --green:    #22c55e;
+      --red:      #ef4444;
+      --orange:   #f59e0b;
+      --blue:     #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg,#1e293b,#0f172a);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 14px; }
+    .logo-icon { font-size: 32px; }
+    .logo h1 { font-size: 20px; font-weight: 800; }
+    .logo p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; gap: 10px; align-items: center; }
+    .pill { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid; }
+    .pill-green  { border-color: var(--green);  color: var(--green);  background: rgba(34,197,94,0.08); }
+    .pill-purple { border-color: var(--accent); color: #a5b4fc;       background: rgba(99,102,241,0.08); }
+    .pill-grey   { border-color: var(--border); color: var(--muted);  background: transparent; }
+
+    /* ── Layout ── */
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 0; min-height: calc(100vh - 73px); }
+
+    /* ── Left panel — input ── */
+    .left-panel { background: var(--surface); border-right: 1px solid var(--border); padding: 28px 24px; display: flex; flex-direction: column; gap: 20px; }
+    .panel-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+    textarea {
+      width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); padding: 14px; font-size: 14px; resize: vertical; min-height: 160px;
+      font-family: inherit; line-height: 1.6; transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    textarea::placeholder { color: #475569; }
+
+    .form-row { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    select, .num-input {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); padding: 8px 12px; font-size: 13px; width: 100%;
+    }
+    select:focus, .num-input:focus { outline: none; border-color: var(--accent); }
+    select option { background: #1e293b; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+    .toggle-label { font-size: 13px; color: var(--text); }
+    .toggle { position: relative; display: inline-block; width: 42px; height: 24px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #334155; border-radius: 24px; transition: .3s; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    .search-btn {
+      width: 100%; padding: 14px; background: var(--accent); color: white; border: none;
+      border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: opacity 0.2s; letter-spacing: 0.02em;
+    }
+    .search-btn:hover { opacity: 0.88; }
+    .search-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .example-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .example-chip {
+      display: inline-block; margin: 4px 4px 0 0; padding: 6px 12px;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 20px;
+      font-size: 11px; color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .example-chip:hover { border-color: var(--accent); color: #a5b4fc; }
+
+    /* ── Right panel — results ── */
+    .right-panel { padding: 28px 32px; overflow-y: auto; }
+
+    /* ── Empty state ── */
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 16px; text-align: center; }
+    .empty-icon { font-size: 56px; }
+    .empty-title { font-size: 20px; font-weight: 700; color: var(--text); }
+    .empty-sub { font-size: 14px; color: var(--muted); max-width: 400px; line-height: 1.6; }
+
+    /* ── Loading ── */
+    .loading { display: none; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 16px; }
+    .loading.show { display: flex; }
+    .spinner { width: 48px; height: 48px; border: 4px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 14px; color: var(--muted); }
+    .loading-steps { font-size: 12px; color: #475569; }
+
+    /* ── Answer card ── */
+    .answer-section { display: none; }
+    .answer-section.show { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .answer-card {
+      background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(99,102,241,0.03));
+      border: 1px solid rgba(99,102,241,0.3); border-radius: 14px; padding: 24px; margin-bottom: 24px;
+    }
+    .answer-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .answer-header-icon { font-size: 22px; }
+    .answer-header-title { font-size: 16px; font-weight: 800; color: #a5b4fc; }
+    .answer-body { font-size: 14px; color: #cbd5e1; line-height: 1.8; white-space: pre-wrap; }
+
+    /* ── Similar incidents ── */
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; }
+    .incident-grid { display: flex; flex-direction: column; gap: 14px; }
+
+    .incident-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; transition: border-color 0.2s; cursor: pointer;
+    }
+    .incident-card:hover { border-color: var(--accent); }
+    .incident-card.sop-card { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.04); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rank-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: white; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ticket-id { font-size: 12px; color: var(--muted); font-family: monospace; }
+    .sim-score { font-size: 11px; font-weight: 700; color: var(--green); background: rgba(34,197,94,0.1); padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(34,197,94,0.2); }
+
+    .p-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .p-P1 { background: rgba(239,68,68,0.15); color: #f87171; }
+    .p-P2 { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .p-P3 { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .p-P4 { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .cat-badge { font-size: 11px; color: var(--muted); background: #0f172a; padding: 2px 8px; border-radius: 6px; }
+
+    .card-desc { font-size: 13px; color: #94a3b8; margin-bottom: 10px; line-height: 1.5; }
+    .card-resolution { font-size: 13px; color: #cbd5e1; background: rgba(99,102,241,0.06); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-bottom: 10px; line-height: 1.5; }
+    .card-sop { font-size: 11px; color: var(--muted); font-style: italic; }
+    .card-footer { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+    .card-stat { font-size: 11px; color: var(--muted); }
+    .card-stat span { color: var(--text); font-weight: 600; }
+
+    /* ── Error ── */
+    .error-card { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 12px; padding: 20px; color: #f87171; font-size: 14px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .left-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">🤖</span>
+    <div>
+      <h1>Incident Resolution Copilot</h1>
+      <p>RAG · Sentence Transformers · FAISS · Azure OpenAI · FastAPI · Flask</p>
+    </div>
+  </div>
+  <div class="header-right">
+    {% if health.status == 'ok' %}
+      <span class="pill pill-green">● API Online</span>
+      <span class="pill pill-purple">{{ "{:,}".format(health.index_size) }} incidents indexed</span>
+    {% else %}
+      <span class="pill pill-grey">● API Offline</span>
+    {% endif %}
+    <span class="pill pill-grey">all-MiniLM-L6-v2</span>
+    <span class="pill pill-grey">Azure OpenAI</span>
+  </div>
+</header>
+
+<!-- ── Main layout ──────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- LEFT: Input panel -->
+  <div class="left-panel">
+    <div>
+      <div class="panel-title">Describe the Incident</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Paste the ticket description or type what's happening</p>
+      <textarea id="queryInput" placeholder="e.g. Network connectivity lost between HYD-DC1 and BLR-DR. VPN tunnel dropped for 200+ users. Unable to access ERP. Packet loss at 95%."></textarea>
+    </div>
+
+    <div class="form-row">
+      <span class="form-label">Similar incidents to retrieve</span>
+      <select id="topK">
+        <option value="3">3 results</option>
+        <option value="5" selected>5 results</option>
+        <option value="8">8 results</option>
+        <option value="10">10 results</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">🤖 Generate AI resolution answer</span>
+      <label class="toggle">
+        <input type="checkbox" id="useLLM" checked/>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <button class="search-btn" id="searchBtn" onclick="runSearch()">
+      🔍 Find Similar Incidents
+    </button>
+
+    <div>
+      <div class="example-title">Try an example</div>
+      <span class="example-chip" onclick="setExample('Network connectivity lost between HYD-DC1 and BLR-DR. VPN tunnel dropped for 200 users. Packet loss at 90%.')">🌐 Network outage</span>
+      <span class="example-chip" onclick="setExample('ERP application throwing HTTP 500 errors for all users since 30 minutes. Logs show null pointer exception after deployment.')">💻 App crash</span>
+      <span class="example-chip" onclick="setExample('MSSQL-PROD database running at 95% CPU. All queries timing out. 200 transactions queued. Business critical.')">🗄️ DB timeout</span>
+      <span class="example-chip" onclick="setExample('Multiple failed login attempts detected from IP 192.168.10.5 on admin portal. Possible brute force attack.')">🔒 Security alert</span>
+      <span class="example-chip" onclick="setExample('Active Directory replication failure between HYD-DC1 and BLR-DR domain controllers. Login failures for 100 users.')">🔑 Auth failure</span>
+      <span class="example-chip" onclick="setExample('Email delivery delayed by 45 minutes. Exchange queue backlog at 350 messages. Outbound emails rejected.')">📧 Email queue</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results panel -->
+  <div class="right-panel" id="rightPanel">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🔍</div>
+      <div class="empty-title">Ready to assist</div>
+      <div class="empty-sub">Describe an incident on the left. The copilot will find similar past incidents from history and generate a resolution recommendation using Azure OpenAI.</div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-text">Searching incident history...</div>
+      <div class="loading-steps">Embedding query → FAISS retrieval → Azure OpenAI</div>
+    </div>
+
+    <!-- Results -->
+    <div class="answer-section" id="answerSection">
+
+      <!-- AI Answer -->
+      <div class="answer-card" id="answerCard">
+        <div class="answer-header">
+          <span class="answer-header-icon">🤖</span>
+          <span class="answer-header-title">AI Resolution Recommendation</span>
+        </div>
+        <div class="answer-body" id="answerBody"></div>
+      </div>
+
+      <!-- Similar incidents -->
+      <div class="section-title" id="resultsTitle"></div>
+      <div class="incident-grid" id="incidentGrid"></div>
+
+    </div>
+
+    <!-- Error -->
+    <div id="errorCard" style="display:none" class="error-card"></div>
+
+  </div>
+</div>
+
+<script>
+function setExample(text) {
+  document.getElementById('queryInput').value = text;
+  document.getElementById('queryInput').focus();
+}
+
+async function runSearch() {
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query || query.length < 10) {
+    alert('Please enter a longer incident description (at least 10 characters).');
+    return;
+  }
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span style="display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:8px"></span>Searching...';
+
+  document.getElementById('emptyState').style.display   = 'none';
+  document.getElementById('loadingState').classList.add('show');
+  document.getElementById('answerSection').classList.remove('show');
+  document.getElementById('errorCard').style.display    = 'none';
+
+  const formData = new FormData();
+  formData.append('query',   query);
+  formData.append('top_k',   document.getElementById('topK').value);
+  formData.append('use_llm', document.getElementById('useLLM').checked ? 'true' : 'false');
+
+  try {
+    const resp = await fetch('/search', { method: 'POST', body: formData });
+    const data = await resp.json();
+
+    document.getElementById('loadingState').classList.remove('show');
+
+    if (data.error) {
+      document.getElementById('errorCard').style.display = 'block';
+      document.getElementById('errorCard').textContent   = '❌ ' + data.error;
+      return;
+    }
+
+    // AI Answer
+    const answerCard = document.getElementById('answerCard');
+    const answerBody = document.getElementById('answerBody');
+    if (data.answer && !data.answer.includes('LLM disabled')) {
+      answerCard.style.display = 'block';
+      answerBody.textContent   = data.answer;
+    } else {
+      answerCard.style.display = 'none';
+    }
+
+    // Similar incidents
+    const grid  = document.getElementById('incidentGrid');
+    const title = document.getElementById('resultsTitle');
+    title.textContent = `Top ${data.retrieved.length} Similar Incidents from History`;
+    grid.innerHTML = '';
+
+    data.retrieved.forEach(doc => {
+      const isSOP  = doc.type === 'sop';
+      const score  = (doc.similarity_score * 100).toFixed(1);
+      const pClass = `p-${doc.priority || 'P3'}`;
+
+      grid.innerHTML += `
+        <div class="incident-card ${isSOP ? 'sop-card' : ''}">
+          <div class="card-top">
+            <div class="card-meta">
+              <div class="rank-badge">${doc.rank}</div>
+              <span class="ticket-id">${doc.ticket_id || ''}</span>
+              ${isSOP ? '<span class="cat-badge">📋 SOP Document</span>' : `
+                <span class="p-badge ${pClass}">${doc.priority || ''}</span>
+                <span class="cat-badge">${doc.category || ''}</span>
+              `}
+            </div>
+            <span class="sim-score">${score}% match</span>
+          </div>
+
+          ${!isSOP && doc.environment ? `
+            <div class="card-footer" style="margin-bottom:8px">
+              <span class="card-stat">Environment: <span>${doc.environment}</span></span>
+              <span class="card-stat">Team: <span>${doc.assigned_team || '—'}</span></span>
+              ${doc.root_cause ? `<span class="card-stat">Root cause: <span>${doc.root_cause}</span></span>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="card-desc">${doc.incident_text || ''}</div>
+
+          ${doc.resolution_note ? `
+            <div class="card-resolution">✅ ${doc.resolution_note}</div>
+          ` : ''}
+
+          ${doc.sop_reference ? `
+            <div class="card-sop">📋 ${doc.sop_reference}</div>
+          ` : ''}
+
+          ${!isSOP ? `
+            <div class="card-footer">
+              ${doc.resolution_time_min ? `<span class="card-stat">MTTR: <span>${doc.resolution_time_min} min</span></span>` : ''}
+              ${doc.created_at ? `<span class="card-stat">Date: <span>${doc.created_at.slice(0,10)}</span></span>` : ''}
+            </div>
+          ` : ''}
+        </div>`;
+    });
+
+    document.getElementById('answerSection').classList.add('show');
+
+  } catch (err) {
+    document.getElementById('loadingState').classList.remove('show');
+    document.getElementById('errorCard').style.display = 'block';
+    document.getElementById('errorCard').textContent   = '❌ ' + err.message;
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '🔍 Find Similar Incidents';
+  }
+}
+
+// Enter key in textarea
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('queryInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) runSearch();
+  });
+});
+</script>
+</body>
+</html>

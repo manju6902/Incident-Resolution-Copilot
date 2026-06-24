@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Step 1 — Generate Dataset",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/data/generate_dataset.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Step 2 — Build FAISS Index",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/rag/build_index.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Step 3 — Start FastAPI",
+      "type": "python",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["api.main:app", "--reload", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    },
+    {
+      "name": "Step 4 — Start Flask UI",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/app/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

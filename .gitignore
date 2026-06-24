@@ -1,0 +1,31 @@
+# Environment — NEVER push API keys
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+venv/
+env/
+.venv/
+
+# FAISS index (large binary — regenerate locally)
+rag/faiss_index/
+rag/documents.pkl
+
+# Sentence Transformers cache
+.cache/
+models/
+
+# VS Code
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

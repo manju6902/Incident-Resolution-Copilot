@@ -1,0 +1,9 @@
+sop_id,category,sop_text
+SOP-001,Network,SOP-NET-001: Network Outage Response — Check uplinks → Isolate segment → Verify BGP/OSPF → Escalate to Network Team → Update CMDB
+SOP-002,Application,SOP-APP-002: Application Failure Response — Check logs → Restart service → Rollback if needed → Notify App Support → RCA within 24h
+SOP-003,Database,SOP-DB-003: Database Incident Response — Check connections → Kill blocking queries → Check disk/memory → Escalate to DBA team → Schedule maintenance
+SOP-004,Security,SOP-SEC-004: Security Incident Response — Isolate system → Block source IP → Notify Security team → Preserve logs → Initiate forensic review
+SOP-005,Server,SOP-SRV-005: Server Down Response — Check ping/SSH → Review system logs → Check resources → Restart services → Escalate if hardware fault
+SOP-006,Storage,SOP-STG-006: Storage Incident Response — Check volume capacity → Review I/O errors → Expand LUN if needed → Verify backups → Update monitoring
+SOP-007,Email,SOP-EML-007: Email Service Response — Check mail queue → Verify MX records → Check spam blacklists → Restart mail services → Test delivery
+SOP-008,Authentication,SOP-AUTH-008: Authentication Failure Response — Check AD replication → Verify LDAP/SSO → Reset affected accounts → Test logins → Update runbook
